@@ -921,6 +921,13 @@ S.aba = 'painel';
 var rz; window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ if (S.aba === 'painel') renderPainel(); }, 150); });
 novo('Saída');
 renderTudo();
+// Abre o formulário direto pelo endereço: #novo ou #gasto (gasto), #ganho (ganho). Usado pelo widget da tela inicial.
+function abrirPeloEndereco(){
+  var h = (location.hash || '').toLowerCase();
+  if (/^#(novo|gasto|ganho)$/.test(h)) { novo(h === '#ganho' ? 'Entrada' : 'Saída'); abrirAba('lancar'); }
+}
+abrirPeloEndereco();
+window.addEventListener('hashchange', abrirPeloEndereco);
 $('lockForm').onsubmit = function(e){
   e.preventDefault();
   var k = $('lockKey').value.trim();
