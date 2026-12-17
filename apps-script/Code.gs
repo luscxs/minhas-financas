@@ -8,6 +8,11 @@
 var ABA_LANC = 'Lançamentos';
 var ABA_CAT = 'Categorias';
 var ABA_RES = 'Resumo';
+var ABA_METAS = 'Metas';
+var ABA_APORTES = 'Aportes';
+var CAB_METAS = ['ID', 'Meta', 'Ícone', 'Cor', 'Valor alvo', 'Prazo', 'Aporte mensal', 'Início dos aportes', 'Rendimento ao mês (%)', 'Observação', 'Ativa'];
+var CAB_APORTES = ['ID', 'Data', 'Meta ID', 'Meta', 'Tipo', 'Valor', 'Observação', 'Lançamento ID'];
+var CAT_APORTE = 'Caixinha Nubank'; // categoria de saída usada quando o aporte também vai para o extrato
 var CABECALHO = ['ID', 'Data', 'Tipo', 'Categoria', 'Subcategoria', 'Descrição', 'Valor', 'Status', 'Forma de pagamento', 'Observação'];
 var FORMAS = ['Pix', 'Débito', 'Crédito', 'Dinheiro', 'Boleto', 'Transferência', 'Débito automático'];
 
@@ -31,6 +36,7 @@ var CATEGORIAS_PADRAO = [
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('💰 Finanças')
     .addItem('Configurar / reparar planilha', 'setup')
+    .addItem('Criar abas de metas', 'criarAbasMetas')
     .addItem('Mostrar link do app', 'mostrarLink')
     .addToUi();
 }
@@ -53,6 +59,10 @@ function doPost(e) {
       case 'excluirLancamento': r = excluirLancamento_(x[0]); break;
       case 'alternarStatus': r = alternarStatus_(x[0]); break;
       case 'salvarCategoria': r = salvarCategoria_(x[0], x[1], x[2]); break;
+      case 'salvarMeta': r = salvarMeta_(x[0]); break;
+      case 'excluirMeta': r = excluirMeta_(x[0]); break;
+      case 'salvarAporte': r = salvarAporte_(x[0]); break;
+      case 'excluirAporte': r = excluirAporte_(x[0]); break;
       default: return json_({ ok: false, erro: 'acao' });
     }
     return json_({ ok: true, data: r });
@@ -140,8 +150,56 @@ function setup() {
   sh.setConditionalFormatRules(regras);
 
   criarResumo_(ss);
+  setupMetas_();
   ss.setActiveSheet(sh);
   return 'ok';
+}
+
+function criarAbasMetas() { return setupMetas_(); }
+
+/* Cria (ou repara) as abas Metas e Aportes. Não apaga nada que já esteja nelas. */
+function setupMetas_() {
+  var ss = ss_();
+  var m = ss.getSheetByName(ABA_METAS) || ss.insertSheet(ABA_METAS);
+  m.getRange(1, 1, 1, CAB_METAS.length).setValues([CAB_METAS]);
+  m.getRange(1, 12, 1, 3).setValues([['Guardado', '% da meta', 'Falta']]);
+  m.getRange(1, 1, 1, 14).setFontWeight('bold').setBackground('#111827').setFontColor('#ffffff');
+  m.setFrozenRows(1);
+  m.getRange('E2:E').setNumberFormat('"R$" #,##0.00');
+  m.getRange('F2:F').setNumberFormat('mm/yyyy');
+  m.getRange('G2:G').setNumberFormat('"R$" #,##0.00');
+  m.getRange('H2:H').setNumberFormat('mm/yyyy');
+  m.getRange('L2:L').setNumberFormat('"R$" #,##0.00');
+  m.getRange('M2:M').setNumberFormat('0%');
+  m.getRange('N2:N').setNumberFormat('"R$" #,##0.00');
+  m.getRange('K2:K').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Sim', 'Não'], true).build());
+  var lm = [80, 180, 60, 80, 120, 90, 120, 120, 110, 220, 70, 120, 90, 120];
+  for (var i = 0; i < lm.length; i++) m.setColumnWidth(i + 1, lm[i]);
+  m.hideColumns(1);
+
+  var a = ss.getSheetByName(ABA_APORTES) || ss.insertSheet(ABA_APORTES);
+  a.getRange(1, 1, 1, CAB_APORTES.length).setValues([CAB_APORTES])
+    .setFontWeight('bold').setBackground('#111827').setFontColor('#ffffff');
+  a.setFrozenRows(1);
+  a.getRange('B2:B').setNumberFormat('dd/mm/yyyy');
+  a.getRange('F2:F').setNumberFormat('"R$" #,##0.00');
+  a.getRange('E2:E').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Aporte', 'Retirada', 'Rendimento'], true).build());
+  var la = [80, 95, 80, 180, 100, 110, 240, 100];
+  for (var j = 0; j < la.length; j++) a.setColumnWidth(j + 1, la[j]);
+  a.hideColumns(1); a.hideColumns(3); a.hideColumns(8);
+  if (m.getLastRow() >= 2) formulasMetas_(m, 2, m.getLastRow() - 1);
+  return 'ok';
+}
+
+/* Colunas de conferência na aba Metas (Guardado, % da meta, Falta), calculadas pela aba Aportes. */
+function formulasMetas_(m, linha, n) {
+  var f = [];
+  for (var k = 0; k < n; k++) {
+    var r = linha + k;
+    var g = "SUMIFS(Aportes!$F:$F,Aportes!$C:$C,$A" + r + ",Aportes!$E:$E,\"<>Retirada\")-SUMIFS(Aportes!$F:$F,Aportes!$C:$C,$A" + r + ",Aportes!$E:$E,\"Retirada\")";
+    f.push(['=IF($A' + r + '="","",' + g + ')', '=IF(OR($A' + r + '="",$E' + r + '=0),"",L' + r + '/$E' + r + ')', '=IF($A' + r + '="","",MAX(0,$E' + r + '-L' + r + '))']);
+  }
+  m.getRange(linha, 12, n, 3).setFormulas(f);
 }
 
 function criarResumo_(ss) {
@@ -282,7 +340,139 @@ function getDados_() {
       });
     }
   }
-  return JSON.stringify({ itens: itens, categorias: getCategorias_(), planilha: ss_().getUrl() });
+  return JSON.stringify({ itens: itens, categorias: getCategorias_(), metas: getMetas_(), aportes: getAportes_(), planilha: ss_().getUrl() });
+}
+
+/* ---------------- Metas e aportes ---------------- */
+
+function mesIso_(v) { var d = fmtData_(v); return d ? d.slice(0, 7) : ''; }
+
+function getMetas_() {
+  var m = ss_().getSheetByName(ABA_METAS);
+  if (!m || m.getLastRow() < 2) return [];
+  var vals = m.getRange(2, 1, m.getLastRow() - 1, CAB_METAS.length).getValues();
+  for (var i = 0; i < vals.length; i++) {
+    // meta digitada direto na planilha ganha um ID e as colunas de conferência
+    if (!vals[i][0] && vals[i][1]) { vals[i][0] = Utilities.getUuid().slice(0, 8); m.getRange(i + 2, 1).setValue(vals[i][0]); formulasMetas_(m, i + 2, 1); }
+  }
+  return vals
+    .filter(function (r) { return r[0] && r[1]; })
+    .map(function (r) {
+      return {
+        id: String(r[0]), nome: String(r[1]), icone: String(r[2] || ''), cor: String(r[3] || ''),
+        alvo: Math.abs(num_(r[4])), prazo: mesIso_(r[5]), mensal: Math.abs(num_(r[6])), inicio: mesIso_(r[7]),
+        taxa: num_(r[8]), obs: String(r[9] || ''), ativa: String(r[10] || 'Sim') !== 'Não'
+      };
+    });
+}
+
+function getAportes_() {
+  var a = ss_().getSheetByName(ABA_APORTES);
+  if (!a || a.getLastRow() < 2) return [];
+  return a.getRange(2, 1, a.getLastRow() - 1, CAB_APORTES.length).getValues()
+    .filter(function (r) { return r[0] && r[2]; })
+    .map(function (r) {
+      var t = String(r[4] || 'Aporte');
+      return {
+        id: String(r[0]), data: fmtData_(r[1]), meta: String(r[2]), metaNome: String(r[3] || ''),
+        tipo: t === 'Retirada' || t === 'Rendimento' ? t : 'Aporte', valor: Math.abs(num_(r[5])),
+        obs: String(r[6] || ''), lanc: String(r[7] || '')
+      };
+    });
+}
+
+function abaMetas_() { var s = ss_().getSheetByName(ABA_METAS); if (!s) { setupMetas_(); s = ss_().getSheetByName(ABA_METAS); } return s; }
+function abaAportes_() { var s = ss_().getSheetByName(ABA_APORTES); if (!s) { setupMetas_(); s = ss_().getSheetByName(ABA_APORTES); } return s; }
+function mesData_(mes) { return mes ? paraData_(String(mes).slice(0, 7) + '-01') : ''; }
+
+function salvarMeta_(json) {
+  var o = JSON.parse(json);
+  if (!String(o.nome || '').trim()) throw new Error('Dê um nome para a meta');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var m = abaMetas_();
+    var id = o.id || Utilities.getUuid().slice(0, 8);
+    var linha = [id, String(o.nome).trim(), o.icone || '', o.cor || '', Number(o.alvo) || 0, mesData_(o.prazo),
+      Number(o.mensal) || 0, mesData_(o.inicio), Number(o.taxa) || 0, o.obs || '', o.ativa === false ? 'Não' : 'Sim'];
+    var row = o.id ? acharLinha_(m, o.id) : 0;
+    if (!row) row = m.getLastRow() + 1;
+    m.getRange(row, 1, 1, CAB_METAS.length).setValues([linha]);
+    formulasMetas_(m, row, 1);
+    // mantém o nome da meta igual na aba Aportes
+    var a = abaAportes_(); var last = a.getLastRow();
+    if (o.id && last >= 2) {
+      var v = a.getRange(2, 3, last - 1, 2).getValues(); var mud = false;
+      for (var i = 0; i < v.length; i++) if (String(v[i][0]) === String(id) && v[i][1] !== linha[1]) { v[i][1] = linha[1]; mud = true; }
+      if (mud) a.getRange(2, 3, last - 1, 2).setValues(v);
+    }
+  } finally { lock.releaseLock(); }
+  return getDados_();
+}
+
+/* Exclui a meta e os aportes dela. Lançamentos que já foram para o extrato ficam lá. */
+function excluirMeta_(id) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var m = abaMetas_(); var row = acharLinha_(m, id);
+    if (row) m.deleteRow(row);
+    var a = abaAportes_(); var last = a.getLastRow();
+    if (last >= 2) {
+      var v = a.getRange(2, 3, last - 1, 1).getValues();
+      for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === String(id)) a.deleteRow(i + 2);
+    }
+  } finally { lock.releaseLock(); }
+  return getDados_();
+}
+
+function salvarAporte_(json) {
+  var o = JSON.parse(json);
+  var valor = Math.abs(Number(o.valor) || 0);
+  if (!valor) throw new Error('Informe um valor');
+  var tipo = o.tipo === 'Retirada' || o.tipo === 'Rendimento' ? o.tipo : 'Aporte';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var metas = getMetas_().filter(function (x) { return x.id === String(o.meta); });
+    if (!metas.length) throw new Error('Meta não encontrada');
+    var meta = metas[0];
+    var a = abaAportes_();
+    var row = o.id ? acharLinha_(a, o.id) : 0;
+    var lancId = row ? String(a.getRange(row, 8).getValue() || '') : '';
+    var sh = abaLanc_();
+    // aporte que também vai para o extrato, como saída
+    if (tipo === 'Aporte' && o.lancar) {
+      var l = [lancId || Utilities.getUuid().slice(0, 8), paraData_(o.data), 'Saída', CAT_APORTE, meta.nome,
+        'Aporte: ' + meta.nome, valor, 'Pago', o.forma || '', 'Meta'];
+      var lr = lancId ? acharLinha_(sh, lancId) : 0;
+      if (lr) sh.getRange(lr, 1, 1, CABECALHO.length).setValues([l]);
+      else { sh.getRange(sh.getLastRow() + 1, 1, 1, CABECALHO.length).setValues([l]); adicionarCategoria_('Saída', CAT_APORTE, meta.nome); }
+      lancId = l[0];
+    } else if (lancId) {
+      var lx = acharLinha_(sh, lancId); if (lx) sh.deleteRow(lx);
+      lancId = '';
+    }
+    var linha = [o.id || Utilities.getUuid().slice(0, 8), paraData_(o.data), meta.id, meta.nome, tipo, valor, o.obs || '', lancId];
+    if (!row) row = a.getLastRow() + 1;
+    a.getRange(row, 1, 1, CAB_APORTES.length).setValues([linha]);
+  } finally { lock.releaseLock(); }
+  return getDados_();
+}
+
+/* Exclui o aporte e, se ele foi para o extrato, o lançamento ligado a ele. */
+function excluirAporte_(id) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var a = abaAportes_(); var row = acharLinha_(a, id);
+    if (row) {
+      var lancId = String(a.getRange(row, 8).getValue() || '');
+      a.deleteRow(row);
+      if (lancId) { var sh = abaLanc_(); var lr = acharLinha_(sh, lancId); if (lr) sh.deleteRow(lr); }
+    }
+  } finally { lock.releaseLock(); }
+  return getDados_();
 }
 
 function salvarLancamento_(json) {

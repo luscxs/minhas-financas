@@ -269,6 +269,59 @@ input[type=date]{color-scheme:dark}
   .xsum b{font-size:13.5px}.xsum div{padding:10px 11px}
   .nav button{width:48px;height:48px}
 }
+
+/* metas */
+.hprog{height:8px;border-radius:8px;background:#0b0b0c1f;overflow:hidden;margin-top:14px;max-width:360px}
+.hprog div{height:100%;border-radius:8px;background:var(--ink)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.meta{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;cursor:pointer;display:flex;flex-direction:column;gap:14px;transition:border-color .15s}
+.meta:hover{border-color:#3a3a40}
+.meta.off{opacity:.55}
+.meta .mt{display:flex;align-items:center;gap:12px}
+.meta .mt .e{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:21px;flex:none}
+.meta .mt b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .mt small{color:var(--mu);font-size:12px}
+.ring{width:62px;height:62px;flex:none;margin-left:auto;position:relative}
+.ring svg{display:block;width:100%;height:100%}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:13.5px}
+.mnums{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.mnums small{color:var(--mu);font-size:11.5px}
+.mnums b{display:block;font-size:21px;font-weight:700;letter-spacing:-.6px;margin-top:2px}
+.mnums b.dim{color:#cfcfd2;font-size:15px;font-weight:600;letter-spacing:0}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mfoot small{color:var(--mu);font-size:12px;white-space:nowrap}
+.mst{display:inline-flex;padding:5px 10px;border-radius:var(--pill);font-size:11.5px;font-weight:600;background:var(--s2);color:#cfcfd2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mst.ok{background:#0aac2326;color:var(--in-soft)}.mst.warn{background:#ffc24b1f;color:var(--warn)}.mst.done{background:var(--lime);color:var(--ink)}
+.mplus{align-self:stretch;padding:11px;border-radius:var(--pill);background:var(--s2);font-weight:600;font-size:13.5px}
+.mplus:hover{background:var(--s3)}
+.meta.add{border:1.5px dashed var(--s3);background:transparent;align-items:center;justify-content:center;color:var(--mu);min-height:200px;font-weight:600;gap:10px}
+.meta.add i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--s2);font-style:normal;font-size:22px;color:var(--tx)}
+.pm{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.pm:last-child{border-bottom:0}
+.pm .e{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;flex:none}
+.pm .x{flex:1;min-width:0}
+.pm .x div{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;margin-bottom:7px}
+.pm .x div b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm .x div span{color:var(--mu);font-size:12px;white-space:nowrap}
+.bs.tall{max-height:92vh;overflow-y:auto;max-width:600px}
+.bs .seg{margin-bottom:4px}
+.bs .chart{margin-top:6px}
+.cdots{display:flex;gap:10px;flex-wrap:wrap}
+.cdot{width:32px;height:32px;border-radius:50%;border:3px solid transparent}
+.cdot.on{border-color:var(--tx)}
+.mnote{color:var(--mu);font-size:12.5px;line-height:1.45;margin:12px 2px 0}
+.bacts.two{grid-template-columns:1fr 1fr}
+.valin{font-size:22px;font-weight:700;letter-spacing:-.4px}
+@media(min-width:900px){
+  .m-hero{grid-column:span 7!important}.c-mbars{grid-column:span 5!important}
+}
+@media(max-width:899px){
+  .m-hero{order:1}.c-mgrid{order:2}.c-mbars{order:3}.c-mline{order:4}
+}
+@media(max-width:520px){
+  .mgrid{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
@@ -319,6 +372,10 @@ input[type=date]{color-scheme:dark}
       <div class="card c-next">
         <div class="ch"><h3>Contas pendentes</h3><small id="nTot"></small></div>
         <div class="dk-list" id="pendentes"></div>
+      </div>
+      <div class="card c-pmetas hide" id="cPMetas">
+        <div class="ch"><h3>Metas</h3><small id="pmTot"></small></div>
+        <div id="pMetas"></div>
       </div>
     </div>
   </section>
@@ -404,12 +461,40 @@ input[type=date]{color-scheme:dark}
     <div class="result" id="resBox"><div class="big" id="rBal"></div></div>
     <button class="cta sec" id="btnCalcReset">Recarregar valores do mês</button>
   </section>
+
+  <!-- ================= METAS ================= -->
+  <section id="metas" class="tab">
+    <div class="dash">
+      <div class="hero m-hero">
+        <div class="glow"></div>
+        <small>Guardado nas metas</small>
+        <div class="big" id="mTot"></div>
+        <div class="sub" id="mSub"></div>
+        <div class="hprog"><div id="mProg"></div></div>
+        <div class="acts">
+          <button class="pbtn dk" id="btnAporte"><span class="dot">+</span>Aporte</button>
+          <button class="pbtn lt" id="btnNovaMeta"><span class="dot">+</span>Nova meta</button>
+        </div>
+      </div>
+      <div class="card c-mbars">
+        <div class="ch"><h3>Guardado por mês</h3><small id="mBarsTot"></small></div>
+        <div class="chart" id="chMBars"><div class="tip"></div></div>
+        <div class="legend" id="mLeg" style="flex-wrap:wrap;margin-top:10px"></div>
+      </div>
+      <div class="mgrid c-mgrid" id="mGrid"></div>
+      <div class="card c-mline">
+        <div class="ch"><h3>Evolução e previsão</h3><small>tracejado = seu plano</small></div>
+        <div class="chart" id="chMLine"><div class="tip"></div></div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <nav class="nav">
   <button data-tab="painel" class="on" aria-label="Painel"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button>
   <button data-tab="extrato" aria-label="Extrato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>
   <button data-tab="lancar" class="plus" aria-label="Lançar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-tab="metas" aria-label="Metas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6" fill="currentColor"/></svg></button>
   <button data-tab="calendario" aria-label="Calendário"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
   <button data-tab="calculadora" aria-label="Calculadora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg></button>
 </nav>
@@ -438,7 +523,7 @@ window.google = { script: { run: (function(){
   function nova(){
     var ok = function(){}, fail = function(){};
     var o = { withSuccessHandler: function(f){ ok = f; return o; }, withFailureHandler: function(f){ fail = f; return o; } };
-    ['getDados','salvarLancamento','excluirLancamento','alternarStatus','salvarCategoria'].forEach(function(acao){
+    ['getDados','salvarLancamento','excluirLancamento','alternarStatus','salvarCategoria','salvarMeta','excluirMeta','salvarAporte','excluirAporte'].forEach(function(acao){
       o[acao] = function(){
         var args = Array.prototype.slice.call(arguments);
         fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: chaveAtual(), action: acao, args: args }) })
@@ -467,7 +552,7 @@ function pedirChave(msg){
 var MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 var FORMAS = ['Pix','Débito','Crédito','Dinheiro','Boleto','Transferência','Débito automático'];
 var PAL = ['--c1','--c2','--c3','--c4','--c5','--c6','--c7','--c8'];
-var S = { itens: [], cats: [], tipo: 'Saída', mes: hoje().slice(0,7), dia: null, busy: false, calc: null, url: '',
+var S = { itens: [], cats: [], metas: [], aportes: [], metasApi: false, tipo: 'Saída', mes: hoje().slice(0,7), dia: null, busy: false, calc: null, url: '',
   expr: '', f: { id: null, categoria: '', sub: '', data: hoje(), forma: '', pago: true, rep: 1 }, xTipo: '', xCat: '' };
 
 function $(id){ return document.getElementById(id); }
@@ -504,7 +589,7 @@ function corHex(nome, tipo){ var v = corCat(nome, tipo); return cssv(v.slice(4, 
 
 var tt;
 function toast(msg, err){ var t = $('toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : ''); clearTimeout(tt); tt = setTimeout(function(){ t.className = ''; }, err ? 5000 : 1800); }
-function falha(e){ S.busy = false; $('btnSync').classList.remove('spin'); $('btnSalvar').disabled = false; toast('Erro: ' + (e && e.message ? e.message : e), true); }
+function falha(e){ S.busy = false; $('btnSync').classList.remove('spin'); $('btnSalvar').disabled = false; document.querySelectorAll('#sheetHost .cta').forEach(function(b){ b.disabled = false; }); toast('Erro: ' + (e && e.message ? e.message : e), true); }
 
 /* ---------- comunicação com a planilha ---------- */
 function chamar(fn, args, msgOk, depois){
@@ -513,7 +598,7 @@ function chamar(fn, args, msgOk, depois){
   r[fn].apply(r, args || []);
 }
 function carregar(silencioso){ if (S.busy || !chaveAtual()) return; chamar('getDados', [], silencioso ? null : 'Sincronizado com a planilha'); }
-function aplicar(j){ var d = JSON.parse(j); if (!S.calcEdit) S.calc = null; S.itens = d.itens; S.cats = d.categorias; S.url = d.planilha; $('lnkPlan').href = S.url; renderTudo(); }
+function aplicar(j){ var d = JSON.parse(j); if (!S.calcEdit) S.calc = null; S.itens = d.itens; S.cats = d.categorias; S.url = d.planilha; S.metasApi = Array.isArray(d.metas); S.metas = d.metas || []; S.aportes = d.aportes || []; $('lnkPlan').href = S.url; renderTudo(); }
 
 /* ---------- navegação ---------- */
 function abrirAba(id){
@@ -521,6 +606,7 @@ function abrirAba(id){
   document.querySelectorAll('.tab').forEach(function(s){ s.classList.toggle('on', s.id === id); });
   S.aba = id; window.scrollTo(0,0);
   if (id === 'painel') renderPainel();
+  if (id === 'metas') renderMetas();
 }
 document.querySelectorAll('.nav button').forEach(function(b){ b.onclick = function(){ var t = b.getAttribute('data-tab'); if (t === 'lancar' && S.aba !== 'lancar') novo(S.tipo); abrirAba(t); }; });
 function mudaMes(delta){ var p = S.mes.split('-'); var d = new Date(+p[0], +p[1]-1+delta, 1); S.mes = isoDe(d).slice(0,7); S.dia = null; S.calc = null; S.calcEdit = false; renderTudo(); }
@@ -533,7 +619,7 @@ function renderTudo(){
   var p = S.mes.split('-');
   $('mLabel').textContent = MESES[+p[1]-1].slice(0,3) + ' ' + p[0];
   var h = new Date().getHours(); $('saud').textContent = h < 12 ? 'Bom dia,' : h < 18 ? 'Boa tarde,' : 'Boa noite,';
-  renderPainel(); renderExtrato(); renderCal(); renderCalc(); if (!$('step2').classList.contains('hide')) renderStep2();
+  renderPainel(); renderPainelMetas(); renderMetas(); renderExtrato(); renderCal(); renderCalc(); if (!$('step2').classList.contains('hide')) renderStep2();
 }
 
 /* ---------- PAINEL ---------- */
@@ -675,7 +761,7 @@ function txHTML(i){
     '<div class="x"><b>' + esc(nome) + '</b><small>' + p[2] + '/' + p[1] + ' · ' + det + '</small></div>' +
     '<div class="v ' + (i.tipo === 'Entrada' ? 'in' : 'out') + '">' + (i.tipo === 'Entrada' ? '+' : '−') + brl(i.valor) + '<small class="' + (feito(i) ? 'st-ok' : 'st-pend') + '">' + esc(i.status) + '</small></div></div>';
 }
-document.addEventListener('click', function(e){ var t = e.target.closest('.tx'); if (t) abrirSheet(t.getAttribute('data-id')); });
+document.addEventListener('click', function(e){ var t = e.target.closest('.tx'); if (t && !t.classList.contains('ap')) abrirSheet(t.getAttribute('data-id')); });
 
 /* ---------- bottom sheet ---------- */
 function abrirSheet(id){
@@ -916,15 +1002,346 @@ $('calculadora').addEventListener('click', function(e){
 });
 $('btnCalcReset').onclick = function(){ S.calcEdit = false; S.calc = null; renderCalc(); toast('Valores do mês recarregados'); };
 
+
+/* ---------- METAS ---------- */
+var ICONES = ['🎯','🚗','🏠','📦','🛟','✈️','🎓','💍','💻','🏍️','🐷','💰'];
+var CORES = ['c3','c1','c7','c4','c5','c2','c6','c8'];
+function mesesEntre(a, b){ var x = a.split('-'), y = b.split('-'); return (+y[0] - +x[0])*12 + (+y[1] - +x[1]); }
+function somaMes(m, k){ var p = m.split('-'); return isoDe(new Date(+p[0], +p[1]-1+k, 1)).slice(0,7); }
+function mesCurto(m){ return m ? MESES[+m.slice(5)-1].slice(0,3).toLowerCase() + '/' + m.slice(0,4) : ''; }
+function fmtNum(v){ return v ? Number(v).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) : ''; }
+function numMeta(t){ t = String(t || '').trim(); if (/^\d{1,3}(\.\d{3})+$/.test(t.replace(/[R$\s]/g, ''))) t = t.replace(/\./g, ''); return numBR(t); }
+function sinal(a){ return a.tipo === 'Retirada' ? -a.valor : a.valor; }
+function porData(a, b){ return a.data < b.data ? -1 : a.data > b.data ? 1 : 0; }
+function metaPorId(id){ return S.metas.filter(function(m){ return m.id === id; })[0]; }
+function metasAtivas(){ return S.metas.filter(function(m){ return m.ativa; }); }
+function aportesDe(id){ return S.aportes.filter(function(a){ return a.meta === id; }).sort(porData); }
+function saldoMeta(id, ateMes){ return S.aportes.reduce(function(s, a){ return a.meta === id && (!ateMes || a.data.slice(0,7) <= ateMes) ? s + sinal(a) : s; }, 0); }
+function corMeta(m){ var k = /^c[1-8]$/.test(m.cor) ? m.cor : CORES[Math.max(0, S.metas.indexOf(m)) % CORES.length]; return cssv('--' + k); }
+function iconeMeta(m){ return m.icone || '🎯'; }
+
+/* saldo previsto mês a mês, do próximo mês até "ate", seguindo o aporte mensal e o rendimento da meta */
+function projetar(m, saldo, ate){
+  var r = (m.taxa || 0)/100, s = saldo, hm = hoje().slice(0,7), out = [], n = mesesEntre(hm, ate);
+  for (var k = 1; k <= n; k++){ var mm = somaMes(hm, k); s = s*(1+r) + (!m.inicio || mm >= m.inicio ? m.mensal : 0); out.push({ m: mm, v: s }); }
+  return out;
+}
+function infoMeta(m){
+  var hm = hoje().slice(0,7), saldo = saldoMeta(m.id);
+  var o = { saldo: saldo, pct: m.alvo ? saldo/m.alvo : 0, falta: Math.max(0, m.alvo - saldo), meses: m.prazo ? mesesEntre(hm, m.prazo) : null };
+  if (m.alvo && saldo >= m.alvo) { o.st = 'done'; o.txt = 'Meta batida 🎉'; return o; }
+  if (m.mensal > 0 || m.taxa > 0) { var pr = projetar(m, saldo, somaMes(hm, 120)); for (var i = 0; i < pr.length; i++) if (pr[i].v >= m.alvo - 0.005) { o.chega = pr[i].m; break; } }
+  if (!m.prazo) { o.st = ''; o.txt = o.chega ? 'Chega em ' + mesCurto(o.chega) : 'Sem prazo'; return o; }
+  if (o.meses <= 0) { o.st = 'warn'; o.txt = o.meses === 0 ? 'O prazo é este mês' : 'O prazo passou'; o.precisa = o.falta; return o; }
+  var r = (m.taxa || 0)/100, f = Math.pow(1 + r, o.meses);
+  o.precisa = Math.max(0, r ? (m.alvo - saldo*f) * r / (f - 1) : o.falta / o.meses);
+  if (o.chega && o.chega <= m.prazo) { o.st = 'ok'; o.txt = 'No ritmo'; }
+  else { o.st = 'warn'; o.txt = 'Precisa de ' + brl(o.precisa) + '/mês'; }
+  return o;
+}
+function ring(p, cor){
+  var R = 24, C = 2*Math.PI*R, l = Math.min(1, Math.max(0, p))*C;
+  return '<div class="ring"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="' + R + '" fill="none" stroke="#2a2a2e" stroke-width="7"/>' +
+    (l > 0 ? '<circle cx="30" cy="30" r="' + R + '" fill="none" stroke="' + cor + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + l.toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 30 30)"/>' : '') +
+    '</svg><span>' + Math.round(p*100) + '%</span></div>';
+}
+
+function renderMetas(){
+  var ativas = metasAtivas();
+  var tot = ativas.reduce(function(s, m){ return s + saldoMeta(m.id); }, 0);
+  var alvo = ativas.reduce(function(s, m){ return s + m.alvo; }, 0);
+  var noMes = S.aportes.reduce(function(s, a){ return a.data.slice(0,7) === S.mes && a.tipo !== 'Rendimento' ? s + sinal(a) : s; }, 0);
+  $('mTot').innerHTML = bigMoney(tot);
+  $('mProg').style.width = (alvo ? Math.min(100, tot/alvo*100) : 0) + '%';
+  if (!S.metasApi) $('mSub').textContent = 'Para usar as metas, atualize o script da planilha.';
+  else if (!S.metas.length) $('mSub').textContent = 'Crie sua primeira meta para acompanhar quanto falta.';
+  else $('mSub').textContent = Math.round(alvo ? tot/alvo*100 : 0) + '% de ' + brl(alvo) + ' · ' + (noMes >= 0 ? '+ ' : '− ') + brl(Math.abs(noMes)) + ' em ' + MESES[+S.mes.slice(5)-1].toLowerCase();
+  var lista = ativas.concat(S.metas.filter(function(m){ return !m.ativa; }));
+  $('mGrid').innerHTML = lista.map(cardMeta).join('') + (S.metasApi ? '<div class="meta add" id="mAdd"><i>＋</i>Nova meta</div>' : '');
+  chartMBars(); chartMetas($('chMLine'), ativas);
+}
+function cardMeta(m){
+  var o = infoMeta(m), cor = corMeta(m);
+  return '<div class="meta' + (m.ativa ? '' : ' off') + '" data-meta="' + esc(m.id) + '">' +
+    '<div class="mt"><div class="e" style="background:' + cor + '26">' + esc(iconeMeta(m)) + '</div><div style="min-width:0"><b>' + esc(m.nome) + '</b><small>' + (m.prazo ? 'até ' + mesCurto(m.prazo) : 'sem prazo') + (m.ativa ? '' : ' · pausada') + '</small></div>' + ring(o.pct, cor) + '</div>' +
+    '<div class="mnums"><div><small>Guardado</small><b>' + brl(o.saldo) + '</b></div><div style="text-align:right"><small>Meta</small><b class="dim">' + brl(m.alvo) + '</b></div></div>' +
+    '<div class="prog"><div style="width:' + Math.min(100, o.pct*100) + '%;background:' + cor + '"></div></div>' +
+    '<div class="mfoot"><span class="mst ' + o.st + '">' + esc(o.txt) + '</span><small>' + (o.falta ? 'faltam ' + brl(o.falta) : '') + '</small></div>' +
+    (m.ativa ? '<button class="mplus" data-apm="' + esc(m.id) + '">+ Aporte</button>' : '') + '</div>';
+}
+$('mGrid').onclick = function(e){
+  var b = e.target.closest('[data-apm]'); if (b) { abrirAporte(b.getAttribute('data-apm')); return; }
+  if (e.target.closest('#mAdd')) { abrirMetaForm(); return; }
+  var c = e.target.closest('[data-meta]'); if (c) abrirMeta(c.getAttribute('data-meta'));
+};
+$('btnAporte').onclick = function(){ abrirAporte(); };
+$('btnNovaMeta').onclick = function(){ abrirMetaForm(); };
+
+/* --- resumo das metas no painel --- */
+function renderPainelMetas(){
+  var box = $('pMetas'); if (!box) return;
+  $('cPMetas').classList.toggle('hide', !S.metasApi);
+  var ativas = metasAtivas();
+  var tot = ativas.reduce(function(s, m){ return s + saldoMeta(m.id); }, 0);
+  $('pmTot').textContent = ativas.length ? brl(tot) + ' guardados' : '';
+  box.innerHTML = ativas.length ? ativas.map(function(m){
+    var o = infoMeta(m), cor = corMeta(m);
+    return '<div class="pm" data-pmeta="' + esc(m.id) + '"><div class="e" style="background:' + cor + '26">' + esc(iconeMeta(m)) + '</div><div class="x">' +
+      '<div><b>' + esc(m.nome) + '</b><span>' + brl(o.saldo) + ' de ' + brl(m.alvo) + ' · ' + Math.round(o.pct*100) + '%</span></div>' +
+      '<div class="prog"><div style="width:' + Math.min(100, o.pct*100) + '%;background:' + cor + '"></div></div></div></div>';
+  }).join('') : '<div class="empty">Nenhuma meta ainda. <button class="chip" id="pmNova" style="margin-left:6px">+ Criar meta</button></div>';
+}
+$('pMetas').onclick = function(e){
+  if (e.target.closest('#pmNova')) { abrirAba('metas'); abrirMetaForm(); return; }
+  var r = e.target.closest('[data-pmeta]'); if (r) { abrirAba('metas'); abrirMeta(r.getAttribute('data-pmeta')); }
+};
+
+/* --- barras empilhadas: aportes por mês (6 meses até o mês escolhido) --- */
+function chartMBars(){
+  var box = $('chMBars'); var meses = [];
+  for (var k = 5; k >= 0; k--) meses.push(somaMes(S.mes, -k));
+  var dados = meses.map(function(mm){
+    var por = {}, tot = 0, ret = 0;
+    S.aportes.forEach(function(a){ if (a.data.slice(0,7) !== mm) return;
+      if (a.tipo === 'Aporte') { por[a.meta] = (por[a.meta] || 0) + a.valor; tot += a.valor; } else if (a.tipo === 'Retirada') ret += a.valor; });
+    return { m: mm, por: por, tot: tot, ret: ret };
+  });
+  $('mBarsTot').textContent = dados[5].tot ? brl(dados[5].tot) + ' em ' + MESES[+S.mes.slice(5)-1].slice(0,3).toLowerCase() : '';
+  var usadas = S.metas.filter(function(m){ return dados.some(function(d){ return d.por[m.id]; }); });
+  $('mLeg').innerHTML = usadas.map(function(m){ return '<span><i style="background:' + corMeta(m) + '"></i>' + esc(m.nome) + '</span>'; }).join('');
+  var max = Math.max.apply(null, dados.map(function(d){ return d.tot; }).concat([0]));
+  if (!max) { box.innerHTML = '<div class="tip"></div><div class="empty">Nenhum aporte nestes 6 meses.</div>'; return; }
+  var W = Math.max(300, box.clientWidth || 520), H = 210, pl = 44, pb = 28, pt = 10, ch = H - pb - pt, gw = (W - pl)/6, bw = Math.min(30, gw/2.2);
+  var step = niceStep(max), top = Math.ceil(max/step)*step || step, g = '', bars = '';
+  for (var v = 0; v <= top + 0.001; v += step){
+    var y = pt + ch - v/top*ch;
+    g += '<line x1="' + pl + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#26262a"/><text x="' + (pl-8) + '" y="' + (y+4) + '" text-anchor="end" font-size="11" fill="#8d8d93">' + brlK(v).replace('R$ ','') + '</text>';
+  }
+  dados.forEach(function(d, i){
+    var cx = pl + gw*i + gw/2, base = pt + ch, atual = d.m === S.mes;
+    var seg = usadas.filter(function(m){ return d.por[m.id]; });
+    seg.forEach(function(m, j){ var h = d.por[m.id]/top*ch; base -= h; bars += barPath(cx - bw/2, base, bw, h, j === seg.length - 1 ? 5 : 0, corMeta(m), atual ? 1 : .5); });
+    bars += '<rect class="hit" data-i="' + i + '" x="' + (cx - gw/2) + '" y="' + pt + '" width="' + gw + '" height="' + ch + '" fill="transparent"/>';
+    bars += '<text x="' + cx + '" y="' + (H-8) + '" text-anchor="middle" font-size="11.5" fill="' + (atual ? '#f4f4f2' : '#8d8d93') + '" font-weight="' + (atual ? 700 : 500) + '">' + MESES[+d.m.slice(5)-1].slice(0,3) + '</text>';
+  });
+  box.innerHTML = '<div class="tip"></div><svg viewBox="0 0 ' + W + ' ' + H + '">' + g + bars + '</svg>';
+  box.querySelectorAll('.hit').forEach(function(r){
+    r.onmousemove = function(e){ var d = dados[+r.getAttribute('data-i')], bb = box.getBoundingClientRect();
+      var h = MESES[+d.m.slice(5)-1] + usadas.filter(function(m){ return d.por[m.id]; }).map(function(m){ return '<b style="color:' + corMeta(m) + '">' + esc(m.nome) + ': ' + brl(d.por[m.id]) + '</b>'; }).join('') +
+        (d.ret ? '<b style="color:var(--out)">Retiradas: − ' + brl(d.ret) + '</b>' : '') + (d.tot ? '' : '<b>Sem aportes</b>');
+      tipShow(box, e.clientX - bb.left, e.clientY - bb.top, h); };
+    r.onmouseleave = function(){ tipHide(box); };
+    r.onclick = function(){ S.mes = dados[+r.getAttribute('data-i')].m; S.calc = null; renderTudo(); };
+  });
+}
+
+/* --- linhas: saldo real até hoje e previsão pelo plano até o prazo --- */
+function chartMetas(box, metas, alvo){
+  if (!metas.length) { box.innerHTML = '<div class="tip"></div><div class="empty">Crie uma meta para ver a evolução.</div>'; return; }
+  var hm = hoje().slice(0,7), ini = somaMes(hm, -5), fim = hm;
+  S.aportes.forEach(function(a){ if (metas.some(function(m){ return m.id === a.meta; })) { var am = a.data.slice(0,7); if (am < ini) ini = am; } });
+  if (mesesEntre(ini, hm) > 12) ini = somaMes(hm, -12);
+  metas.forEach(function(m){ if (m.prazo && m.prazo > fim) fim = m.prazo; });
+  if (mesesEntre(hm, fim) < 3) fim = somaMes(hm, 6);
+  if (mesesEntre(hm, fim) > 24) fim = somaMes(hm, 24);
+  var meses = []; for (var k = 0; k <= mesesEntre(ini, fim); k++) meses.push(somaMes(ini, k));
+  var iH = meses.indexOf(hm);
+  var series = metas.map(function(m){
+    var real = meses.slice(0, iH + 1).map(function(mm){ return saldoMeta(m.id, mm); });
+    var temPlano = m.mensal > 0 || m.taxa > 0;
+    var proj = projetar(m, real[iH], fim).map(function(x){ return x.v; });
+    return { m: m, cor: corMeta(m), v: real.concat(proj), plano: temPlano };
+  });
+  var max = Math.max.apply(null, [1, alvo || 0].concat(series.map(function(s){ return Math.max.apply(null, s.v); })));
+  var W = Math.max(300, box.clientWidth || 640), H = 220, pl = 46, pr = 12, pt = 14, pb = 26, cw = W - pl - pr, ch = H - pt - pb;
+  var step = niceStep(max), top = Math.ceil(max/step)*step || step, n = meses.length;
+  function X(i){ return pl + i/(n-1)*cw; }
+  function Y(v){ return pt + ch - Math.max(0, v)/top*ch; }
+  var g = '';
+  for (var v = 0; v <= top + 0.001; v += step) g += '<line x1="' + pl + '" x2="' + (W-pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#26262a"/><text x="' + (pl-8) + '" y="' + (Y(v)+4) + '" text-anchor="end" font-size="11" fill="#8d8d93">' + brlK(v).replace('R$ ','') + '</text>';
+  var cada = Math.max(1, Math.ceil(n/7));
+  meses.forEach(function(mm, i){ if (i % cada === 0 || i === n-1) g += '<text x="' + X(i) + '" y="' + (H-6) + '" text-anchor="middle" font-size="11" fill="' + (i === iH ? '#f4f4f2' : '#8d8d93') + '"' + (i === iH ? ' font-weight="700"' : '') + '>' + MESES[+mm.slice(5)-1].slice(0,3) + (mm.slice(5) === '01' || i === 0 ? ' ' + mm.slice(2,4) : '') + '</text>'; });
+  g += '<line x1="' + X(iH) + '" x2="' + X(iH) + '" y1="' + pt + '" y2="' + (pt+ch) + '" stroke="#d7f75b" stroke-dasharray="3 4" opacity=".6"/>';
+  if (alvo) g += '<line x1="' + pl + '" x2="' + (W-pr) + '" y1="' + Y(alvo) + '" y2="' + Y(alvo) + '" stroke="#f4f4f2" stroke-dasharray="5 5" opacity=".45"/><text x="' + (W-pr) + '" y="' + (Y(alvo)-6) + '" text-anchor="end" font-size="11" fill="#cfcfd2">meta ' + brlK(alvo) + '</text>';
+  var linhas = '';
+  series.forEach(function(s){
+    var r = s.v.slice(0, iH+1).map(function(v, i){ return (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v).toFixed(1); }).join('');
+    var p = s.plano ? s.v.slice(iH).map(function(v, i){ return (i ? 'L' : 'M') + X(iH+i).toFixed(1) + ',' + Y(v).toFixed(1); }).join('') : '';
+    if (series.length === 1) linhas += '<path d="' + r + 'L' + X(iH) + ',' + Y(0) + 'L' + X(0) + ',' + Y(0) + 'Z" fill="' + s.cor + '" opacity=".12"/>';
+    linhas += '<path d="' + r + '" fill="none" stroke="' + s.cor + '" stroke-width="2.2" stroke-linejoin="round"/>' + (p ? '<path d="' + p + '" fill="none" stroke="' + s.cor + '" stroke-width="2" stroke-dasharray="5 5" opacity=".8"/>' : '') +
+      '<circle cx="' + X(iH) + '" cy="' + Y(s.v[iH]) + '" r="4" fill="' + s.cor + '" stroke="#151517" stroke-width="2"/>';
+    if (s.m.prazo && s.m.alvo && !alvo) { var ip = meses.indexOf(s.m.prazo); if (ip > -1) linhas += '<circle cx="' + X(ip) + '" cy="' + Y(s.m.alvo) + '" r="3.5" fill="none" stroke="' + s.cor + '" stroke-width="2"/>'; }
+  });
+  box.innerHTML = '<div class="tip"></div><svg viewBox="0 0 ' + W + ' ' + H + '">' + g + linhas +
+    '<line class="xh" y1="' + pt + '" y2="' + (pt+ch) + '" stroke="#f4f4f2" opacity="0"/><rect class="lhit" x="' + pl + '" y="' + pt + '" width="' + cw + '" height="' + ch + '" fill="transparent"/></svg>' +
+    (series.length > 1 ? '<div class="legend" style="flex-wrap:wrap;margin-top:10px">' + series.map(function(s){ return '<span><i style="background:' + s.cor + '"></i>' + esc(s.m.nome) + '</span>'; }).join('') + '<span>○ meta no prazo</span></div>' : '');
+  var svg = box.querySelector('svg'), hit = svg.querySelector('.lhit'), xh = svg.querySelector('.xh');
+  hit.onmousemove = function(e){
+    var r = svg.getBoundingClientRect(), sx = (e.clientX - r.left)/r.width*W, i = Math.max(0, Math.min(n-1, Math.round((sx - pl)/cw*(n-1))));
+    xh.setAttribute('x1', X(i)); xh.setAttribute('x2', X(i)); xh.setAttribute('opacity', .3);
+    var h = MESES[+meses[i].slice(5)-1] + ' ' + meses[i].slice(0,4) + (i > iH ? ' · previsto' : '') +
+      series.filter(function(s){ return i <= iH || s.plano; }).map(function(s){ return '<b style="color:' + s.cor + '">' + (series.length > 1 ? esc(s.m.nome) + ': ' : '') + brl(s.v[i]) + '</b>'; }).join('');
+    tipShow(box, X(i)/W*r.width, (e.clientY - r.top) - 6, h);
+  };
+  hit.onmouseleave = function(){ xh.setAttribute('opacity', 0); tipHide(box); };
+}
+
+/* --- detalhe de uma meta --- */
+function abrirMeta(id){
+  var m = metaPorId(id); if (!m) { fecharSheet(); return; }
+  var o = infoMeta(m), cor = corMeta(m), hist = aportesDe(id).reverse(), hm = hoje().slice(0,7);
+  var kv = function(k, v){ return '<div class="kv"><span>' + k + '</span><b>' + v + '</b></div>'; };
+  $('sheetHost').innerHTML = '<div class="ov" id="ov"><div class="bs tall"><div class="grab"></div>' +
+    '<div class="bh"><div class="ico" style="background:' + cor + '26">' + esc(iconeMeta(m)) + '</div><div><b>' + esc(m.nome) + '</b><small>Meta de ' + brl(m.alvo) + (m.prazo ? ' até ' + mesCurto(m.prazo) : '') + '</small></div></div>' +
+    '<div class="bv" style="margin-bottom:6px">' + brl(o.saldo) + ' <span class="mu" style="font-size:18px;font-weight:600;letter-spacing:0">' + Math.round(o.pct*100) + '%</span></div>' +
+    '<div class="prog" style="margin-bottom:14px"><div style="width:' + Math.min(100, o.pct*100) + '%;background:' + cor + '"></div></div>' +
+    '<span class="mst ' + o.st + '">' + esc(o.txt) + '</span>' +
+    '<div style="margin-top:10px">' +
+      kv('Falta', brl(o.falta)) +
+      (m.mensal ? kv('Seu plano', brl(m.mensal) + '/mês' + (m.inicio && m.inicio > hm ? ' a partir de ' + mesCurto(m.inicio) : '')) : '') +
+      (o.precisa != null && o.st !== 'done' ? kv('Para chegar no prazo', brl(o.precisa) + '/mês') : '') +
+      (o.chega && o.st !== 'done' ? kv('Previsão pelo plano', mesCurto(o.chega)) : '') +
+      (m.taxa ? kv('Rendimento usado', String(m.taxa).replace('.', ',') + '% ao mês') : '') +
+      (m.obs ? kv('Observação', esc(m.obs)) : '') +
+    '</div>' +
+    '<div class="fl">Evolução</div><div class="chart" id="chMeta"><div class="tip"></div></div>' +
+    '<div class="bacts"><button id="mdAp"><span style="font-size:18px">＋</span>Aporte</button><button id="mdRet"><span style="font-size:18px">↩</span>Retirar</button><button id="mdEd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Editar meta</button></div>' +
+    '<div class="fl">Histórico</div><div class="dk-list" id="mdHist">' + (hist.length ? hist.map(aporteHTML).join('') : '<div class="empty">Nenhum aporte ainda.</div>') + '</div>' +
+    '</div></div>';
+  $('ov').onclick = function(e){ if (e.target.id === 'ov') fecharSheet(); };
+  $('mdAp').onclick = function(){ abrirAporte(id, 'Aporte'); };
+  $('mdRet').onclick = function(){ abrirAporte(id, 'Retirada'); };
+  $('mdEd').onclick = function(){ abrirMetaForm(id); };
+  $('mdHist').onclick = function(e){ var r = e.target.closest('[data-ap]'); if (r) abrirAporte(null, null, r.getAttribute('data-ap')); };
+  chartMetas($('chMeta'), [m], m.alvo);
+}
+function aporteHTML(a){
+  var p = a.data.split('-'), ret = a.tipo === 'Retirada';
+  var ic = ret ? '↩️' : a.tipo === 'Rendimento' ? '📈' : '🐷';
+  return '<div class="tx ap" data-ap="' + esc(a.id) + '"><div class="ico" style="background:' + (ret ? '#eb626326' : '#0aac2326') + '">' + ic + '</div>' +
+    '<div class="x"><b>' + esc(a.obs || a.tipo) + '</b><small>' + p[2] + '/' + p[1] + '/' + p[0] + ' · ' + a.tipo + (a.lanc ? ' · no extrato' : '') + '</small></div>' +
+    '<div class="v ' + (ret ? 'out' : 'in') + '">' + (ret ? '−' : '+') + brl(a.valor) + '</div></div>';
+}
+
+/* --- formulário de aporte, retirada ou rendimento --- */
+function abrirAporte(metaId, tipo, aporteId){
+  if (!S.metasApi) { toast('Atualize o script da planilha para usar as metas', true); return; }
+  var a = aporteId ? S.aportes.filter(function(x){ return x.id === aporteId; })[0] : null;
+  var ms = metasAtivas();
+  if (!a && !ms.length) { abrirMetaForm(); return; }
+  S.ap = a ? { id: a.id, meta: a.meta, tipo: a.tipo, data: a.data, lancar: !!a.lanc, valor: fmtNum(a.valor), obs: a.obs, outra: false }
+    : { id: null, meta: metaId && metaPorId(metaId) ? metaId : ms[0].id, tipo: tipo || 'Aporte', data: hoje(), lancar: true, valor: '', obs: '', outra: false };
+  renderAporteForm();
+}
+function lerAporteForm(){ if ($('apValor')) { S.ap.valor = $('apValor').value; S.ap.obs = $('apObs').value; } }
+function renderAporteForm(){
+  var f = S.ap, lista = S.metas.filter(function(m){ return m.ativa || m.id === f.meta; });
+  var d0 = new Date(), ont = new Date(); ont.setDate(ont.getDate() - 1);
+  var ds = [['Hoje', isoDe(d0)], ['Ontem', isoDe(ont)]];
+  var outra = f.outra || ds.every(function(x){ return x[1] !== f.data; });
+  var nomeT = { Aporte: 'aporte', Retirada: 'retirada', Rendimento: 'rendimento' }[f.tipo];
+  $('sheetHost').innerHTML = '<div class="ov" id="ov"><div class="bs tall" id="apForm"><div class="grab"></div>' +
+    '<div class="bh"><div class="ico" style="background:#d7f75b1f">' + (f.tipo === 'Retirada' ? '↩️' : f.tipo === 'Rendimento' ? '📈' : '🐷') + '</div><div><b>' + (f.id ? 'Editar ' : f.tipo === 'Aporte' ? 'Novo ' : 'Nova ') + nomeT + '</b><small>' + esc((metaPorId(f.meta) || {}).nome || '') + '</small></div></div>' +
+    '<div class="seg">' + ['Aporte', 'Retirada', 'Rendimento'].map(function(t){ return '<button data-apt="' + t + '"' + (t === f.tipo ? ' class="on"' : '') + '>' + t + '</button>'; }).join('') + '</div>' +
+    '<div class="fl">Meta</div><div class="chips">' + lista.map(function(m){ return '<button class="chip' + (m.id === f.meta ? ' on' : '') + '" data-apmeta="' + esc(m.id) + '">' + esc(iconeMeta(m)) + ' ' + esc(m.nome) + '</button>'; }).join('') + '</div>' +
+    '<div class="fl">Valor</div><input id="apValor" class="valin" inputmode="decimal" placeholder="R$ 0,00" autocomplete="off">' +
+    '<div class="fl">Data</div><div class="chips">' + ds.map(function(x){ return '<button class="chip' + (!outra && x[1] === f.data ? ' on' : '') + '" data-apdt="' + x[1] + '">' + x[0] + '</button>'; }).join('') +
+      '<button class="chip' + (outra ? ' on' : '') + '" data-apdt="outra">📅 ' + (outra ? f.data.split('-').reverse().join('/') : 'Outra data') + '</button></div>' +
+    '<input id="apData" type="date" style="margin-top:10px"' + (outra ? '' : ' class="hide"') + ' value="' + f.data + '">' +
+    '<div class="fl">Observação</div><input id="apObs" placeholder="Opcional — ex.: Turbo, 13º, saldo inicial…">' +
+    (f.tipo === 'Aporte'
+      ? '<div class="sw" id="apSw"><div><b>Lançar também no extrato</b><small>Entra como gasto em “Caixinha Nubank” no dia do aporte</small></div><div class="tg' + (f.lancar ? ' on' : '') + '"></div></div>'
+      : '<p class="mnote">' + (f.tipo === 'Retirada' ? 'A retirada só diminui o saldo da meta. Quando usar o dinheiro, lance o gasto normalmente.' : 'Use para acertar o saldo da meta com o que o banco mostra, sem mexer no extrato.') + '</p>') +
+    '<button class="cta" id="apSalvar">' + (f.id ? 'Salvar alterações' : 'Salvar na planilha') + '</button>' +
+    (f.id ? '<button class="cta sec" id="apDel" style="color:var(--out)">Excluir</button>' : '') +
+    '</div></div>';
+  $('apValor').value = f.valor; $('apObs').value = f.obs;
+  $('ov').onclick = function(e){ if (e.target.id === 'ov') fecharSheet(); };
+  $('apForm').onclick = function(e){
+    var b = e.target.closest('button, .sw'); if (!b) return; lerAporteForm();
+    if (b.hasAttribute('data-apt')) { f.tipo = b.getAttribute('data-apt'); renderAporteForm(); }
+    else if (b.hasAttribute('data-apmeta')) { f.meta = b.getAttribute('data-apmeta'); renderAporteForm(); }
+    else if (b.hasAttribute('data-apdt')) { var d = b.getAttribute('data-apdt'); if (d === 'outra') { f.outra = true; } else { f.data = d; f.outra = false; } renderAporteForm(); }
+    else if (b.id === 'apSw') { f.lancar = !f.lancar; b.querySelector('.tg').classList.toggle('on', f.lancar); }
+  };
+  $('apData').onchange = function(){ if ($('apData').value) { lerAporteForm(); f.data = $('apData').value; f.outra = true; renderAporteForm(); } };
+  if (!f.id && !f.valor) setTimeout(function(){ if ($('apValor')) $('apValor').focus(); }, 80);
+  $('apSalvar').onclick = function(){
+    lerAporteForm(); var v = numMeta(f.valor);
+    if (v <= 0) { toast('Informe um valor', true); return; }
+    var o = { id: f.id, meta: f.meta, tipo: f.tipo, valor: Math.round(v*100)/100, data: f.data, obs: f.obs.trim(), lancar: f.tipo === 'Aporte' && f.lancar };
+    $('apSalvar').disabled = true;
+    chamar('salvarAporte', [JSON.stringify(o)], (f.id ? 'Atualizado' : nomeT.charAt(0).toUpperCase() + nomeT.slice(1) + ' salvo') + ' em ' + ((metaPorId(o.meta) || {}).nome || 'meta'), function(){ abrirMeta(o.meta); });
+  };
+  if ($('apDel')) $('apDel').onclick = function(){
+    var a = S.aportes.filter(function(x){ return x.id === f.id; })[0];
+    if (confirm('Excluir este ' + nomeT + '?' + (a && a.lanc ? ' O lançamento ligado a ele também sai do extrato.' : ''))) { chamar('excluirAporte', [f.id], 'Excluído', function(){ abrirMeta(f.meta); }); }
+  };
+}
+
+/* --- formulário de meta --- */
+function abrirMetaForm(id){
+  if (!S.metasApi) { toast('Atualize o script da planilha para usar as metas', true); return; }
+  var m = id ? metaPorId(id) : null;
+  S.mf = m ? { id: m.id, nome: m.nome, icone: iconeMeta(m), cor: /^c[1-8]$/.test(m.cor) ? m.cor : CORES[S.metas.indexOf(m) % CORES.length], alvo: fmtNum(m.alvo), prazo: m.prazo, mensal: fmtNum(m.mensal), inicio: m.inicio, taxa: m.taxa ? String(m.taxa).replace('.', ',') : '', obs: m.obs, ativa: m.ativa }
+    : { id: null, nome: '', icone: '🎯', cor: CORES[S.metas.length % CORES.length], alvo: '', prazo: '', mensal: '', inicio: '', taxa: '', obs: '', ativa: true };
+  renderMetaForm();
+}
+function lerMetaForm(){ if (!$('mfNome')) return; var f = S.mf; f.nome = $('mfNome').value; f.alvo = $('mfAlvo').value; f.prazo = $('mfPrazo').value; f.mensal = $('mfMensal').value; f.inicio = $('mfInicio').value; f.taxa = $('mfTaxa').value; f.obs = $('mfObs').value; }
+function renderMetaForm(){
+  var f = S.mf;
+  $('sheetHost').innerHTML = '<div class="ov" id="ov"><div class="bs tall" id="mfForm"><div class="grab"></div>' +
+    '<div class="bh"><div class="ico" style="background:var(--' + f.cor + ')33">' + esc(f.icone) + '</div><div><b>' + (f.id ? 'Editar meta' : 'Nova meta') + '</b><small>Os valores ficam na aba Metas da planilha</small></div></div>' +
+    '<div class="fl">Nome</div><input id="mfNome" placeholder="Ex.: Entrada do carro" maxlength="40">' +
+    '<div class="fl">Ícone</div><div class="chips">' + ICONES.map(function(i){ return '<button class="chip' + (i === f.icone ? ' on' : '') + '" data-mfi="' + i + '" style="font-size:18px;padding:7px 12px">' + i + '</button>'; }).join('') + '</div>' +
+    '<div class="fl">Cor</div><div class="cdots">' + CORES.map(function(c){ return '<button class="cdot' + (c === f.cor ? ' on' : '') + '" data-mfc="' + c + '" style="background:var(--' + c + ')" aria-label="Cor"></button>'; }).join('') + '</div>' +
+    '<div class="row2"><div><div class="fl">Valor da meta</div><input id="mfAlvo" inputmode="decimal" placeholder="R$ 0,00"></div><div><div class="fl">Prazo</div><input id="mfPrazo" type="month" placeholder="aaaa-mm"></div></div>' +
+    '<div class="row2"><div><div class="fl">Aporte por mês</div><input id="mfMensal" inputmode="decimal" placeholder="R$ 0,00"></div><div><div class="fl">A partir de</div><input id="mfInicio" type="month" placeholder="aaaa-mm"></div></div>' +
+    '<div class="fl">Rendimento ao mês (%)</div><input id="mfTaxa" inputmode="decimal" placeholder="Opcional — ex.: 0,71">' +
+    '<div class="fl">Observação</div><input id="mfObs" placeholder="Opcional — ex.: caixinha Turbo">' +
+    (f.id ? '<div class="sw" id="mfSw"><div><b>Meta ativa</b><small>Desligue para pausar sem apagar o histórico</small></div><div class="tg' + (f.ativa ? ' on' : '') + '"></div></div>' : '') +
+    '<p class="mnote">O aporte por mês é o seu plano. Com ele o app mostra a previsão e se você está no ritmo do prazo.</p>' +
+    '<button class="cta" id="mfSalvar">' + (f.id ? 'Salvar alterações' : 'Criar meta') + '</button>' +
+    (f.id ? '<button class="cta sec" id="mfDel" style="color:var(--out)">Excluir meta</button>' : '') +
+    '</div></div>';
+  $('mfNome').value = f.nome; $('mfAlvo').value = f.alvo; $('mfPrazo').value = f.prazo; $('mfMensal').value = f.mensal; $('mfInicio').value = f.inicio; $('mfTaxa').value = f.taxa; $('mfObs').value = f.obs;
+  $('ov').onclick = function(e){ if (e.target.id === 'ov') fecharSheet(); };
+  $('mfForm').onclick = function(e){
+    var b = e.target.closest('button, .sw'); if (!b) return; lerMetaForm();
+    if (b.hasAttribute('data-mfi')) { f.icone = b.getAttribute('data-mfi'); renderMetaForm(); }
+    else if (b.hasAttribute('data-mfc')) { f.cor = b.getAttribute('data-mfc'); renderMetaForm(); }
+    else if (b.id === 'mfSw') { f.ativa = !f.ativa; b.querySelector('.tg').classList.toggle('on', f.ativa); }
+  };
+  if (!f.id) setTimeout(function(){ if ($('mfNome')) $('mfNome').focus(); }, 80);
+  $('mfSalvar').onclick = function(){
+    lerMetaForm(); var mesOk = function(s){ return !s || /^\d{4}-\d{2}$/.test(s); };
+    var o = { id: f.id, nome: f.nome.trim(), icone: f.icone, cor: f.cor, alvo: numMeta(f.alvo), prazo: f.prazo.trim(), mensal: numMeta(f.mensal), inicio: f.inicio.trim(), taxa: numBR(f.taxa), obs: f.obs.trim(), ativa: f.ativa };
+    if (!o.nome) { toast('Dê um nome para a meta', true); return; }
+    if (o.alvo <= 0) { toast('Informe o valor da meta', true); return; }
+    if (!mesOk(o.prazo) || !mesOk(o.inicio)) { toast('Use o mês no formato aaaa-mm', true); return; }
+    $('mfSalvar').disabled = true;
+    chamar('salvarMeta', [JSON.stringify(o)], f.id ? 'Meta atualizada' : 'Meta criada', function(){
+      if (f.id) abrirMeta(f.id);
+      else { fecharSheet(); var nova = S.metas.filter(function(m){ return m.nome === o.nome; }).pop(); if (nova) abrirMeta(nova.id); }
+    });
+  };
+  if ($('mfDel')) $('mfDel').onclick = function(){
+    var n = aportesDe(f.id).length;
+    if (confirm('Excluir a meta “' + f.nome + '”' + (n ? ' e os ' + n + ' registros dela' : '') + '? O que já foi para o extrato continua lá.')) { chamar('excluirMeta', [f.id], 'Meta excluída', function(){ fecharSheet(); }); }
+  };
+}
+
 /* ---------- início + sincronização automática ---------- */
 S.aba = 'painel';
-var rz; window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ if (S.aba === 'painel') renderPainel(); }, 150); });
+var rz; window.addEventListener('resize', function(){ clearTimeout(rz); rz = setTimeout(function(){ if (S.aba === 'painel') renderPainel(); if (S.aba === 'metas') renderMetas(); }, 150); });
 novo('Saída');
 renderTudo();
 // Abre o formulário direto pelo endereço: #novo ou #gasto (gasto), #ganho (ganho). Usado pelo widget da tela inicial.
 function abrirPeloEndereco(){
   var h = (location.hash || '').toLowerCase();
   if (/^#(novo|gasto|ganho)$/.test(h)) { novo(h === '#ganho' ? 'Entrada' : 'Saída'); abrirAba('lancar'); }
+  else if (h === '#metas') abrirAba('metas');
+  else if (h === '#aporte') { abrirAba('metas'); if (S.metasApi && metasAtivas().length) abrirAporte(); }
 }
 abrirPeloEndereco();
 window.addEventListener('hashchange', abrirPeloEndereco);
